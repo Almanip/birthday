@@ -13,9 +13,6 @@
    ① 照片：photo-01.jpg … photo-16.jpg 放进 assets/
    ② 文字：每页 <section class="slide"> 里的 .idx / .ttl / .txt
    ③ 音乐：assets/bgm.mp3（没有也能放，只是没声音）
-
-   本版新增：翻完 16 张后，会先用 2.5 秒把 16 张照片快闪回顾一遍，
-             再弹出「生日快乐」。
   ================================================================
 -->
 <link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
@@ -565,27 +562,66 @@ body{
     if(idx > 0){ idx--; render(); }
   }
 
-  /* ---------- 结尾：先快闪回顾 16 张，再弹生日快乐 ---------- */
+  /* ---------- 结尾：第一张慢慢浮现并停留，再快闪剩下 15 张，最后弹生日快乐 ---------- */
+  var REVEAL = 1300;    // 第一张慢慢浮出的时长
+  var HOLD   = 450;     // 浮出后停留多久
+  var introAnim = null;
+
+  function setFrame(i){
+    var im  = allImgs[i];
+    var src = im.getAttribute('src');
+    if(src && recapImg.getAttribute('src') !== src) recapImg.src = src;
+    recapYear.textContent = im.getAttribute('data-year') || '';
+    recapNum.textContent  = pad(i + 1) + ' / ' + pad(allImgs.length);
+  }
+
   function startRecap(){
     if(recapping) return;
     recapping = true;
     show(deck, false);
     show(recap, true);
-    recapImg.style.opacity = 1;
 
-    var n = allImgs.length, i = 0;
+    /* 清掉上一轮留下的动画与状态 */
+    if(recapImg.getAnimations){
+      recapImg.getAnimations().forEach(function(a){ a.cancel(); });
+      recapYear.getAnimations().forEach(function(a){ a.cancel(); });
+      recapNum.getAnimations().forEach(function(a){ a.cancel(); });
+    }
+    recapImg.style.opacity = 0;
+
+    /* ① 第一张：慢慢浮出来，并停一会儿 */
+    setFrame(0);
+    introAnim = recapImg.animate
+      ? recapImg.animate(
+          [
+            {opacity: 0,   transform: 'scale(1.09)', offset: 0},
+            {opacity: .5,  transform: 'scale(1.05)', offset: .45},
+            {opacity: 1,   transform: 'scale(1)',    offset: 1}
+          ],
+          {duration: REVEAL, easing: 'cubic-bezier(.25,.6,.3,1)', fill: 'forwards'}
+        )
+      : null;
+    if(!introAnim){ recapImg.style.opacity = 1; }
+
+    [recapYear, recapNum].forEach(function(el){
+      if(el.animate){
+        el.animate([{opacity: 0}, {opacity: 1}], {duration: 620, delay: 260, easing: 'ease-out', fill: 'forwards'});
+      }
+    });
+
+    /* ② 停留结束，开始闪剩下的 15 张 */
+    recapTimer = setTimeout(function(){ flashFrom(1); }, REVEAL + HOLD);
+  }
+
+  function flashFrom(start){
+    var n = allImgs.length, i = start;
 
     function step(){
       if(i >= n){ recapTimer = setTimeout(finishRecap, 420); return; }   // 最后一张多停半拍
-      var im  = allImgs[i];
-      var src = im.getAttribute('src');
+      setFrame(i);
 
-      if(src && recapImg.getAttribute('src') !== src) recapImg.src = src;
-      recapYear.textContent = im.getAttribute('data-year') || '';
-      recapNum.textContent  = pad(i + 1) + ' / ' + pad(n);
-
-      /* 每张入场：从略大回到原尺寸，越往后越快 */
-      var gap = Math.max(75, 240 - i * 11);
+      /* 快闪：只做轻微缩放，画面始终是实的 */
+      var gap = Math.max(78, 200 - (i - start) * 9);
       if(recapImg.animate){
         recapImg.animate(
           [{transform: 'scale(1.045)'}, {transform: 'scale(1)'}],
@@ -620,6 +656,9 @@ body{
     if(!musicBroken){
       bgm.currentTime = 0;
       playMusic();
+    }
+    if(recapImg.getAnimations){
+      recapImg.getAnimations().forEach(function(a){ a.cancel(); });
     }
     recapImg.style.opacity = 1;
     show(finale, false);
