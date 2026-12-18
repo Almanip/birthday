@@ -1,1088 +1,773 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>祝璇妹妹15岁生日快乐</title>
-  <meta name="theme-color" content="#f5eee4">
-  <meta name="description" content="一个点击翻页的生日幻灯片网页">
-  <!--
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>祝璇妹妹15岁生日快乐</title>
+<meta name="theme-color" content="#f5eee4">
+<meta name="description" content="一个点击翻页的生日幻灯片网页">
+<!--
   ================================================================
-   一个纯静态的生日「放映」网页 · 无框架 · 无构建 · 无依赖
-   直接双击 index.html 就能看；把整个文件夹推到 GitHub Pages 就能在线看。
+   纯静态生日放映 · 无框架 · 无构建 · 无依赖
 
-   ① 照片：把你的照片命名为 photo-01.jpg … photo-16.jpg，放进 assets/
-      （张数不一样就多放或少放，同时增减下面 <section class="slide"> 的段落）
-   ② 文字：每一页的标题和那句话，都在对应的 <section class="slide"> 里改
-   ③ 音乐：把 mp3 命名为 bgm.mp3 放进 assets/（没有也能正常放映，只是没有声音）
+   ① 照片：photo-01.jpg … photo-16.jpg 放进 assets/
+   ② 文字：每页 <section class="slide"> 里的 .idx / .ttl / .txt
+   ③ 音乐：assets/bgm.mp3（没有也能放，只是没声音）
+
+   本版新增：翻完 16 张后，会先用 2.5 秒把 16 张照片快闪回顾一遍，
+             再弹出「生日快乐」。
   ================================================================
 -->
-  <link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
-  <link rel="stylesheet"
-    href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500&display=swap">
-  <style>
-    :root {
-      --cream: #f5eee4;
-      --ink: #2c2622;
-      --ink-2: #6d6155;
-      --blush: #c98880;
-      --gold: #c2a06a;
-      --ease: cubic-bezier(.22, .61, .2, 1);
-      --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
-      --sans: "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    }
-
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box
-    }
-
-    html,
-    body {
-      height: 100%;
-      margin: 0
-    }
-
-    body {
-      background: radial-gradient(130% 90% at 50% -10%, #fffdf9 0%, #f7f0e6 42%, #ecdfce 100%);
-      color: var(--ink);
-      font-family: var(--sans);
-      font-weight: 300;
-      overflow: hidden;
-      -webkit-font-smoothing: antialiased;
-      -webkit-tap-highlight-color: transparent;
-      user-select: none;
-      cursor: default;
-    }
-
-    /* 纸纹 */
-    .grain {
-      position: fixed;
-      inset: 0;
-      z-index: 60;
-      pointer-events: none;
-      opacity: .05;
-      mix-blend-mode: multiply;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-
-    /* ---------- 通用屏幕层 ---------- */
-    .screen {
-      position: fixed;
-      inset: 0;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
-      transition: opacity .75s var(--ease), visibility .75s;
-    }
-
-    .screen.is-on {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto
-    }
-
-    /* ---------- 封面 ---------- */
-    #cover {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 32px
-    }
-
-    .cover-inner {
-      text-align: center;
-      max-width: 560px
-    }
-
-    .kicker {
-      display: block;
-      font-size: 11px;
-      letter-spacing: .42em;
-      text-transform: uppercase;
-      color: var(--blush);
-      margin-bottom: 26px;
-    }
-
-    .cover-title {
-      font-family: var(--serif);
-      font-weight: 400;
-      font-size: clamp(34px, 7.4vw, 58px);
-      line-height: 1.36;
-      letter-spacing: .1em;
-      margin: 0 0 22px;
-    }
-
-    .cover-title em {
-      font-style: normal;
-      color: var(--blush)
-    }
-
-    .cover-sub {
-      display: block;
-      font-size: 13px;
-      line-height: 2;
-      letter-spacing: .16em;
-      color: var(--ink-2);
-      margin: 0 0 40px;
-    }
-
-    .start {
-      appearance: none;
-      border: 0;
-      background: none;
-      font-family: inherit;
-      cursor: pointer;
-      padding: 15px 42px;
-      border-radius: 999px;
-      background: var(--ink);
-      color: #f9f3e9;
-      font-size: 14px;
-      letter-spacing: .24em;
-      box-shadow: 0 16px 34px -16px rgba(44, 38, 34, .7);
-      transition: transform .45s var(--ease), box-shadow .45s var(--ease), background .45s;
-    }
-
-    .start:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 22px 40px -16px rgba(44, 38, 34, .65);
-      background: #3b322c
-    }
-
-    .start:active {
-      transform: translateY(0) scale(.98)
-    }
-
-    .cover-tip {
-      display: block;
-      margin-top: 22px;
-      font-size: 11px;
-      letter-spacing: .14em;
-      color: #a1917f
-    }
-
-    /* ---------- 进度条 ---------- */
-    .bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: 2px;
-      z-index: 40;
-      background: rgba(44, 38, 34, .07);
-    }
-
-    .bar i {
-      display: block;
-      height: 100%;
-      width: 100%;
-      transform-origin: 0 50%;
-      transform: scaleX(0);
-      background: linear-gradient(90deg, var(--blush), var(--gold));
-      transition: transform .7s var(--ease);
-    }
-
-    /* ---------- 顶栏 ---------- */
-    .topbar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      z-index: 35;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 18px clamp(16px, 4vw, 40px);
-      font-size: 11px;
-      letter-spacing: .28em;
-      color: #a1917f;
-    }
-
-    .topbar .count {
-      font-family: var(--serif);
-      letter-spacing: .2em;
-      color: var(--ink-2)
-    }
-
-    .mbtn {
-      appearance: none;
-      width: 34px;
-      height: 34px;
-      flex: 0 0 auto;
-      border-radius: 50%;
-      border: 1px solid rgba(44, 38, 34, .16);
-      background: rgba(255, 255, 255, .5);
-      color: var(--ink-2);
-      cursor: pointer;
-      display: grid;
-      place-items: center;
-      transition: border-color .3s, color .3s, background .3s;
-    }
-
-    .mbtn:hover {
-      border-color: rgba(44, 38, 34, .36);
-      color: var(--ink)
-    }
-
-    .mbtn .ico {
-      font-size: 14px;
-      line-height: 1;
-      position: relative
-    }
-
-    .mbtn.off .ico::after {
-      content: "";
-      position: absolute;
-      left: -7px;
-      top: 50%;
-      width: 22px;
-      height: 1px;
-      background: currentColor;
-      transform: rotate(-38deg);
-    }
-
-    /* ---------- 幻灯片 ---------- */
-    #deck {
-      overflow: hidden
-    }
-
-    /* 当前照片的模糊底晕（由 JS 取同一张图的 src 生成，不额外引用文件） */
-    .bglayer {
-      position: absolute;
-      inset: -16%;
-      z-index: 0;
-      pointer-events: none;
-      background-position: center;
-      background-size: cover;
-      filter: blur(70px) saturate(1.1);
-      opacity: 0;
-      transition: opacity 1.2s var(--ease);
-    }
-
-    #deck.is-on .bglayer {
-      opacity: .32
-    }
-
-    .stage {
-      position: absolute;
-      inset: 0;
-      z-index: 1
-    }
-
-    .slide {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      flex-direction: column;
-      padding: clamp(58px, 9vh, 92px) clamp(16px, 4.4vw, 54px) clamp(56px, 8.5vh, 86px);
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(14px) scale(.994);
-      transition: opacity .72s var(--ease), transform .72s var(--ease), visibility .72s;
-    }
-
-    .slide.is-active {
-      opacity: 1;
-      visibility: visible;
-      transform: none
-    }
-
-    .ph {
-      margin: 0;
-      flex: 1 1 auto;
-      min-height: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .ph img {
-      display: block;
-      max-width: 100%;
-      max-height: 100%;
-      width: auto;
-      height: auto;
-      border-radius: 2px;
-      box-shadow: 0 28px 60px -26px rgba(70, 45, 30, .6), 0 0 0 1px rgba(255, 255, 255, .75);
-    }
-
-    .slide.is-active .ph img {
-      animation: kb 11s linear forwards
-    }
-
-    @keyframes kb {
-      from {
-        transform: scale(1)
-      }
-
-      to {
-        transform: scale(1.03)
-      }
-    }
-
-    .cap {
-      flex: 0 0 auto;
-      text-align: center;
-      padding-top: clamp(16px, 2.6vh, 28px);
-      max-width: 640px;
-      margin: 0 auto
-    }
-
-    .cap>* {
-      display: block;
-      opacity: 0
-    }
-
-    .cap .idx {
-      font-size: 10px;
-      letter-spacing: .34em;
-      color: #ff1c00;
-      margin-bottom: 11px;
-      font-weight: 400;
-    }
-
-    .cap .ttl {
-      font-family: var(--serif);
-      font-weight: 500;
-      font-size: clamp(19px, 3.3vw, 25px);
-      letter-spacing: .11em;
-    }
-
-    .cap .txt {
-      margin-top: 9px;
-      font-size: clamp(12.5px, 2.5vw, 15px);
-      line-height: 1.95;
-      letter-spacing: .06em;
-      color: var(--ink-2);
-    }
-
-    .slide.is-active .cap .idx {
-      animation: rise .85s .16s var(--ease) forwards
-    }
-
-    .slide.is-active .cap .ttl {
-      animation: rise .85s .28s var(--ease) forwards
-    }
-
-    .slide.is-active .cap .txt {
-      animation: rise .85s .40s var(--ease) forwards
-    }
-
-    @keyframes rise {
-      from {
-        opacity: 0;
-        transform: translateY(12px)
-      }
-
-      to {
-        opacity: 1;
-        transform: none
-      }
-    }
-
-    /* 点击提示 */
-    .hint {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: clamp(14px, 3vh, 26px);
-      z-index: 30;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      font-size: 11px;
-      letter-spacing: .22em;
-      color: #ab9b88;
-      transition: opacity .8s var(--ease);
-      pointer-events: none;
-    }
-
-    .hint .arrow {
-      display: inline-block;
-      animation: slide 2.2s var(--ease) infinite
-    }
-
-    @keyframes slide {
-
-      0%,
-      100% {
-        transform: translateX(0);
-        opacity: .5
-      }
-
-      50% {
-        transform: translateX(5px);
-        opacity: 1
-      }
-    }
-
-    .hint.is-gone {
-      opacity: 0
-    }
-
-    /* ---------- 结尾 ---------- */
-    #finale {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 40px 24px;
-      background: radial-gradient(120% 88% at 50% 0%, #3b2b26 0%, #1d1512 52%, #100c0b 100%);
-      color: #f8f1e6;
-    }
-
-    .finale-inner {
-      text-align: center;
-      max-width: 600px
-    }
-
-    #finale .kicker {
-      color: var(--gold);
-      margin-bottom: 22px;
-      opacity: 0
-    }
-
-    .big {
-      font-family: var(--serif);
-      font-weight: 400;
-      font-size: clamp(46px, 12.4vw, 92px);
-      line-height: 1.2;
-      letter-spacing: .16em;
-      margin: 0 0 26px;
-      color: #fbf5ea;
-      text-shadow: 0 0 42px rgba(217, 168, 110, .42), 0 0 90px rgba(217, 168, 110, .22);
-      opacity: 0;
-    }
-
-    .wish {
-      display: block;
-      font-size: clamp(12.5px, 2.6vw, 14.5px);
-      line-height: 2.1;
-      letter-spacing: .12em;
-      color: #c3b3a2;
-      margin: 0 0 14px;
-      opacity: 0;
-    }
-
-    .sign {
-      display: block;
-      font-family: var(--serif);
-      font-size: 12px;
-      letter-spacing: .26em;
-      color: #8d7d6d;
-      margin-bottom: 44px;
-      opacity: 0
-    }
-
-    .acts {
-      display: flex;
-      gap: 12px;
-      justify-content: center;
-      flex-wrap: wrap;
-      opacity: 0
-    }
-
-    .btn {
-      appearance: none;
-      font-family: inherit;
-      cursor: pointer;
-      padding: 13px 30px;
-      border-radius: 999px;
-      font-size: 13px;
-      letter-spacing: .2em;
-      transition: transform .4s var(--ease), background .4s, border-color .4s, color .4s;
-    }
-
-    .btn.primary {
-      background: #f7ecd9;
-      color: #221a16;
-      border: 1px solid #f7ecd9
-    }
-
-    .btn.primary:hover {
-      transform: translateY(-2px);
-      background: #fff8ec
-    }
-
-    .btn.ghost {
-      background: transparent;
-      color: #e8dbca;
-      border: 1px solid rgba(232, 219, 202, .38)
-    }
-
-    .btn.ghost:hover {
-      transform: translateY(-2px);
-      border-color: rgba(232, 219, 202, .8)
-    }
-
-    #finale.is-on .kicker {
-      animation: rise 1s .25s var(--ease) forwards
-    }
-
-    #finale.is-on .big {
-      animation: bloom 1.6s .45s var(--ease) forwards
-    }
-
-    #finale.is-on .wish {
-      animation: rise 1s 1.25s var(--ease) forwards
-    }
-
-    #finale.is-on .sign {
-      animation: rise 1s 1.5s var(--ease) forwards
-    }
-
-    #finale.is-on .acts {
-      animation: rise 1s 1.75s var(--ease) forwards
-    }
-
-    @keyframes bloom {
-      from {
-        opacity: 0;
-        transform: scale(.9);
-        letter-spacing: .34em;
-        filter: blur(8px)
-      }
-
-      to {
-        opacity: 1;
-        transform: scale(1);
-        letter-spacing: .16em;
-        filter: blur(0)
-      }
-    }
-
-    /* 彩带 */
-    #fx {
-      position: fixed;
-      inset: 0;
-      z-index: 50;
-      pointer-events: none
-    }
-
-    /* ---------- 降级 / 小屏 ---------- */
-    @media (max-width:420px) {
-      .topbar {
-        padding: 14px 16px;
-        font-size: 10px;
-        letter-spacing: .2em
-      }
-
-      .slide {
-        padding: 52px 14px 66px
-      }
-    }
-
-    @media (prefers-reduced-motion:reduce) {
-      * {
-        animation-duration: .01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: .12s !important
-      }
-
-      .slide.is-active .cap>* {
-        opacity: 1
-      }
-
-      #finale .kicker,
-      #finale .big,
-      #finale .wish,
-      #finale .sign,
-      #finale .acts {
-        opacity: 1
-      }
-    }
-  </style>
+<link rel="preconnect" href="https://miaoda.feishu.cn" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@300;400;500;600&family=Noto+Sans+SC:wght@300;400;500&display=swap">
+<style>
+:root{
+  --cream:#f5eee4;
+  --ink:#2c2622;
+  --ink-2:#6d6155;
+  --blush:#c98880;
+  --gold:#c2a06a;
+  --ease:cubic-bezier(.22,.61,.2,1);
+  --serif:"Noto Serif SC","Songti SC","STSong","SimSun",serif;
+  --sans:"Noto Sans SC","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(130% 90% at 50% -10%, #fffdf9 0%, #f7f0e6 42%, #ecdfce 100%);
+  color:var(--ink);font-family:var(--sans);font-weight:300;
+  overflow:hidden;-webkit-font-smoothing:antialiased;
+  -webkit-tap-highlight-color:transparent;user-select:none;cursor:default;
+}
+/* 纸纹 */
+.grain{
+  position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.05;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* ---------- 通用屏幕层 ---------- */
+.screen{
+  position:fixed;inset:0;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .75s var(--ease), visibility .75s;
+}
+.screen.is-on{opacity:1;visibility:visible;pointer-events:auto}
+/* ---------- 封面 ---------- */
+#cover{display:flex;align-items:center;justify-content:center;padding:32px}
+.cover-inner{text-align:center;max-width:560px}
+.kicker{display:block;font-size:11px;letter-spacing:.42em;text-transform:uppercase;color:var(--blush);margin-bottom:26px}
+.cover-title{
+  font-family:var(--serif);font-weight:400;font-size:clamp(34px,7.4vw,58px);
+  line-height:1.36;letter-spacing:.1em;margin:0 0 22px;
+}
+.cover-title em{font-style:normal;color:var(--blush)}
+.cover-sub{display:block;font-size:13px;line-height:2;letter-spacing:.16em;color:var(--ink-2);margin:0 0 40px}
+.start{
+  appearance:none;border:0;background:none;font-family:inherit;cursor:pointer;
+  padding:15px 42px;border-radius:999px;background:var(--ink);color:#f9f3e9;
+  font-size:14px;letter-spacing:.24em;
+  box-shadow:0 16px 34px -16px rgba(44,38,34,.7);
+  transition:transform .45s var(--ease), box-shadow .45s var(--ease), background .45s;
+}
+.start:hover{transform:translateY(-2px);box-shadow:0 22px 40px -16px rgba(44,38,34,.65);background:#3b322c}
+.start:active{transform:translateY(0) scale(.98)}
+.cover-tip{display:block;margin-top:22px;font-size:11px;letter-spacing:.14em;color:#a1917f}
+/* ---------- 进度条 ---------- */
+.bar{position:fixed;top:0;left:0;right:0;height:2px;z-index:40;background:rgba(44,38,34,.07)}
+.bar i{
+  display:block;height:100%;width:100%;transform-origin:0 50%;transform:scaleX(0);
+  background:linear-gradient(90deg,var(--blush),var(--gold));
+  transition:transform .7s var(--ease);
+}
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:fixed;top:0;left:0;right:0;z-index:35;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:18px clamp(16px,4vw,40px);
+  font-size:11px;letter-spacing:.28em;color:#a1917f;
+}
+.topbar .count{font-family:var(--serif);letter-spacing:.2em;color:var(--ink-2)}
+.mbtn{
+  appearance:none;width:34px;height:34px;flex:0 0 auto;border-radius:50%;
+  border:1px solid rgba(44,38,34,.16);background:rgba(255,255,255,.5);
+  color:var(--ink-2);cursor:pointer;display:grid;place-items:center;
+  transition:border-color .3s, color .3s, background .3s;
+}
+.mbtn:hover{border-color:rgba(44,38,34,.36);color:var(--ink)}
+.mbtn .ico{font-size:14px;line-height:1;position:relative}
+.mbtn.off .ico::after{
+  content:"";position:absolute;left:-7px;top:50%;width:22px;height:1px;
+  background:currentColor;transform:rotate(-38deg);
+}
+/* ---------- 幻灯片 ---------- */
+#deck{overflow:hidden}
+/* 当前照片的模糊底晕（由 JS 取同一张图的 src 生成，不额外引用文件） */
+.bglayer{
+  position:absolute;inset:-16%;z-index:0;pointer-events:none;
+  background-position:center;background-size:cover;
+  filter:blur(70px) saturate(1.1);
+  opacity:0;transition:opacity 1.2s var(--ease);
+}
+#deck.is-on .bglayer{opacity:.32}
+.stage{position:absolute;inset:0;z-index:1}
+.slide{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  padding:clamp(58px,9vh,92px) clamp(16px,4.4vw,54px) clamp(56px,8.5vh,86px);
+  opacity:0;visibility:hidden;transform:translateY(14px) scale(.994);
+  transition:opacity .72s var(--ease), transform .72s var(--ease), visibility .72s;
+}
+.slide.is-active{opacity:1;visibility:visible;transform:none}
+.ph{margin:0;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center}
+.ph img{
+  display:block;max-width:100%;max-height:100%;width:auto;height:auto;
+  border-radius:2px;
+  box-shadow:0 28px 60px -26px rgba(70,45,30,.6), 0 0 0 1px rgba(255,255,255,.75);
+}
+.slide.is-active .ph img{animation:kb 11s linear forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.03)}}
+.cap{flex:0 0 auto;text-align:center;padding-top:clamp(16px,2.6vh,28px);max-width:640px;margin:0 auto}
+.cap>*{display:block;opacity:0}
+.cap .idx{font-size:10px;letter-spacing:.34em;color:#ff1c00;margin-bottom:11px;font-weight:400}
+.cap .ttl{font-family:var(--serif);font-weight:500;font-size:clamp(19px,3.3vw,25px);letter-spacing:.11em}
+.cap .txt{margin-top:9px;font-size:clamp(12.5px,2.5vw,15px);line-height:1.95;letter-spacing:.06em;color:var(--ink-2)}
+.slide.is-active .cap .idx{animation:rise .85s .16s var(--ease) forwards}
+.slide.is-active .cap .ttl{animation:rise .85s .28s var(--ease) forwards}
+.slide.is-active .cap .txt{animation:rise .85s .40s var(--ease) forwards}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* 点击提示 */
+.hint{
+  position:fixed;left:0;right:0;bottom:clamp(14px,3vh,26px);z-index:30;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  font-size:11px;letter-spacing:.22em;color:#ab9b88;
+  transition:opacity .8s var(--ease);pointer-events:none;
+}
+.hint .arrow{display:inline-block;animation:slide 2.2s var(--ease) infinite}
+@keyframes slide{0%,100%{transform:translateX(0);opacity:.5}50%{transform:translateX(5px);opacity:1}}
+.hint.is-gone{opacity:0}
+/* ---------- 新增：16 张快闪回顾 ---------- */
+#recap{
+  display:flex;align-items:center;justify-content:center;
+  padding:7vh 6vw 11vh;cursor:pointer;
+  background:radial-gradient(120% 88% at 50% 0%, #3b2b26 0%, #1d1512 52%, #100c0b 100%);
+}
+.recap-frame{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.recap-frame img{
+  display:block;max-width:100%;max-height:100%;width:auto;height:auto;
+  border-radius:2px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.16), 0 34px 80px -34px rgba(0,0,0,.95);
+  will-change:opacity,transform;
+}
+.recap-meta{
+  position:fixed;left:0;right:0;bottom:5vh;z-index:2;
+  display:flex;align-items:center;justify-content:center;gap:16px;
+  font-family:var(--serif);font-size:11px;letter-spacing:.3em;color:#a8907a;
+}
+.recap-meta .dot{display:inline-block;width:3px;height:3px;border-radius:50%;background:#6b5a4a}
+.recap-meta #recapNum{font-family:var(--sans);letter-spacing:.24em;color:#7d6b5a}
+/* ---------- 结尾 ---------- */
+#finale{
+  display:flex;align-items:center;justify-content:center;padding:40px 24px;
+  background:radial-gradient(120% 88% at 50% 0%, #3b2b26 0%, #1d1512 52%, #100c0b 100%);
+  color:#f8f1e6;
+}
+.finale-inner{text-align:center;max-width:600px}
+#finale .kicker{color:var(--gold);margin-bottom:22px;opacity:0}
+.big{
+  font-family:var(--serif);font-weight:400;
+  font-size:clamp(46px,12.4vw,92px);line-height:1.2;letter-spacing:.16em;
+  margin:0 0 26px;color:#fbf5ea;
+  text-shadow:0 0 42px rgba(217,168,110,.42), 0 0 90px rgba(217,168,110,.22);
+  opacity:0;
+}
+.wish{
+  display:block;font-size:clamp(12.5px,2.6vw,14.5px);line-height:2.1;letter-spacing:.12em;
+  color:#c3b3a2;margin:0 0 14px;opacity:0;
+}
+.sign{display:block;font-family:var(--serif);font-size:12px;letter-spacing:.26em;color:#8d7d6d;margin-bottom:44px;opacity:0}
+.acts{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;opacity:0}
+.btn{
+  appearance:none;font-family:inherit;cursor:pointer;
+  padding:13px 30px;border-radius:999px;font-size:13px;letter-spacing:.2em;
+  transition:transform .4s var(--ease), background .4s, border-color .4s, color .4s;
+}
+.btn.primary{background:#f7ecd9;color:#221a16;border:1px solid #f7ecd9}
+.btn.primary:hover{transform:translateY(-2px);background:#fff8ec}
+.btn.ghost{background:transparent;color:#e8dbca;border:1px solid rgba(232,219,202,.38)}
+.btn.ghost:hover{transform:translateY(-2px);border-color:rgba(232,219,202,.8)}
+#finale.is-on .kicker{animation:rise 1s .25s var(--ease) forwards}
+#finale.is-on .big{animation:bloom 1.6s .45s var(--ease) forwards}
+#finale.is-on .wish{animation:rise 1s 1.25s var(--ease) forwards}
+#finale.is-on .sign{animation:rise 1s 1.5s var(--ease) forwards}
+#finale.is-on .acts{animation:rise 1s 1.75s var(--ease) forwards}
+@keyframes bloom{
+  from{opacity:0;transform:scale(.9);letter-spacing:.34em;filter:blur(8px)}
+  to{opacity:1;transform:scale(1);letter-spacing:.16em;filter:blur(0)}
+}
+/* 彩带 */
+#fx{position:fixed;inset:0;z-index:50;pointer-events:none}
+/* ---------- 降级 / 小屏 ---------- */
+@media (max-width:420px){
+  .topbar{padding:14px 16px;font-size:10px;letter-spacing:.2em}
+  .slide{padding:52px 14px 66px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.12s !important}
+  .slide.is-active .cap>*{opacity:1}
+  #finale .kicker,#finale .big,#finale .wish,#finale .sign,#finale .acts{opacity:1}
+}
+</style>
 </head>
-
 <body>
 
-  <div class="grain"></div>
+<div class="grain"></div>
 
-  <!-- ============ 视图 1：封面 ============ -->
-  <section id="cover" class="screen is-on">
-    <div class="cover-inner">
-      <span class="kicker">A little gift for you</span>
-      <h1 class="cover-title">送给璇妹妹的<br><em>生日礼物</em></h1>
-      <span class="cover-sub">十五年 · 16 张照片 · 16 句想说的话</span>
-      <button class="start" id="startBtn"><span>开始放映</span></button>
-      <span class="cover-tip">记得开声音 · 点击屏幕任意处翻页</span>
-    </div>
-  </section>
+<!-- ============ 视图 1：封面 ============ -->
+<section id="cover" class="screen is-on">
+  <div class="cover-inner">
+    <span class="kicker">A little gift for you</span>
+    <h1 class="cover-title">送给璇妹妹的<br><em>生日礼物</em></h1>
+    <span class="cover-sub">十五年 · 16 张照片 · 16 句想说的话</span>
+    <button class="start" id="startBtn"><span>开始放映</span></button>
+    <span class="cover-tip">记得开声音 · 点击屏幕任意处翻页</span>
+  </div>
+</section>
 
-  <!-- ============ 视图 2：幻灯片 ============ -->
-  <main id="deck" class="screen">
-    <div class="bar"><i id="barFill"></i></div>
-    <div class="bglayer" id="bglayer"></div>
+<!-- ============ 视图 2：幻灯片 ============ -->
+<main id="deck" class="screen">
+  <div class="bar"><i id="barFill"></i></div>
+  <div class="bglayer" id="bglayer"></div>
 
-    <div class="topbar">
-      <span class="brand">BIRTHDAY</span>
-      <span class="count" id="count">01 / 16</span>
-      <button class="mbtn" id="mbtn" aria-label="背景音乐开关"><span class="ico">♪</span></button>
-    </div>
+  <div class="topbar">
+    <span class="brand">BIRTHDAY</span>
+    <span class="count" id="count">01 / 16</span>
+    <button class="mbtn" id="mbtn" aria-label="背景音乐开关"><span class="ico">♪</span></button>
+  </div>
 
-    <div class="stage" id="stage">
+  <div class="stage" id="stage">
 
-      <!-- 第 1 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-01.jpg" alt="第 1 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">零岁</span>
-          <span class="ttl">起点</span>
-          <span class="txt">这是妹妹出生后的第一张照片，欢迎你来到这个世界，欢迎你来到我们的家。</span>
-        </div>
-      </section>
-
-      <!-- 第 2 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-02.jpg" alt="第 2 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">一岁</span>
-          <span class="ttl">学步</span>
-          <span class="txt">这一年爸爸去了北京，哥哥刚上初中，妹妹一边感受这个世界，一边健康快乐的长大。</span>
-        </div>
-      </section>
-
-      <!-- 第 3 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-03.jpg" alt="第 3 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">两岁</span>
-          <span class="ttl">走路</span>
-          <span class="txt">能吃的东西变多了，妹妹的快乐也变多了，这个时期的妹妹看起来就有点拽拽的了。</span>
-        </div>
-      </section>
-
-      <!-- 第 4 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-04.jpg" alt="第 4 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">三岁</span>
-          <span class="ttl">玩耍</span>
-          <span class="txt">处于最活泼时期的妹妹，每天不知疲倦的唱歌跳舞，不过也因此摔了一跤受了点伤。</span>
-        </div>
-      </section>
-
-      <!-- 第 5 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-05.jpg" alt="第 5 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">四岁</span>
-          <span class="ttl">幼儿园</span>
-          <span class="txt">不知道此时的妹妹许的什么愿望呢，最后有没有实现呢，对校园生活会感到害怕吗。</span>
-        </div>
-      </section>
-
-      <!-- 第 6 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-06.jpg" alt="第 6 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">五岁</span>
-          <span class="ttl">惊喜</span>
-          <span class="txt">这是第一张记录妹妹在家过生日的照片，这年广安难得下起了大雪，妹妹进入了学前班。</span>
-        </div>
-      </section>
-
-      <!-- 第 7 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-07.jpg" alt="第 7 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">六岁</span>
-          <span class="ttl">小学</span>
-          <span class="txt">妹妹即将离开幼儿园啦，毕业照里的妹妹看起来有点忧愁，不知道妹妹此时在想些什么呢。</span>
-        </div>
-      </section>
-
-      <!-- 第 8 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-08.jpg" alt="第 8 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">七岁</span>
-          <span class="ttl">别离</span>
-          <span class="txt">这一年哥哥去上大学啦，妹妹也交到了一些好朋友，不过从这年起，妹妹开始长肉肉了。</span>
-        </div>
-      </section>
-
-      <!-- 第 9 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-09.jpg" alt="第 9 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">八岁</span>
-          <span class="ttl">思念</span>
-          <span class="txt">哥哥收到了家人遥远的祝福，不过从去年开始爸爸就不怎么整理相册了，哥哥准备接棒。</span>
-        </div>
-      </section>
-
-      <!-- 第 10 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-10.jpg" alt="第 10 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">九岁</span>
-          <span class="ttl">吃</span>
-          <span class="txt">这年起妹妹喜欢凹造型自拍，同时也开始接触自助餐，哥哥的相册里则逐渐出现大量美食。</span>
-        </div>
-      </section>
-
-      <!-- 第 11 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-11.jpg" alt="第 11 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">十岁</span>
-          <span class="ttl">成都</span>
-          <span class="txt">妹妹到新家啦，从今以后主战场从广安转移到成都，妹妹此时对未来是不是也充满期待呢。</span>
-        </div>
-      </section>
-
-      <!-- 第 12 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-12.jpg" alt="第 12 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">十一岁</span>
-          <span class="ttl">厨师</span>
-          <span class="txt">妹妹越长越高啦，出门过生日也变成了传统，开始喜欢研究美食，俨然有小大人的影子了。</span>
-        </div>
-      </section>
-
-      <!-- 第 13 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-13.jpg" alt="第 13 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">十二岁</span>
-          <span class="ttl">初中</span>
-          <span class="txt">妹妹第一次去欢乐谷玩，也开始自己在家烧烤，不过进入中学后的妹妹似乎多了一些忧伤。</span>
-        </div>
-      </section>
-
-      <!-- 第 14 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-14.jpg" alt="第 14 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">十三岁</span>
-          <span class="ttl">家人</span>
-          <span class="txt">这一年我们可以说是把成都逛了个遍，还拍了好多的照片，今年的主题就叫做团圆吧。</span>
-        </div>
-      </section>
-
-      <!-- 第 15 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-15.jpg" alt="第 15 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">十四岁</span>
-          <span class="ttl">旅行</span>
-          <span class="txt">这是妹妹的专属年，我们去了迪士尼、洛带古镇、水族馆，妹妹对未来有了新的展望。</span>
-        </div>
-      </section>
-
-      <!-- 第 16 页 -->
-      <section class="slide" aria-hidden="true">
-        <figure class="ph"><img src="assets/photo-16.jpg" alt="第 16 张照片" decoding="async"></figure>
-        <div class="cap">
-          <span class="idx">十五岁</span>
-          <span class="ttl">高中</span>
-          <span class="txt">妹妹终于有了小电瓶，还有更多的爱好，不过学业压力也开始变大，希望一切顺利。</span>
-        </div>
-      </section>
-
-    </div>
-
-    <div class="hint" id="hint"><span>轻点任意处继续</span><span class="arrow">→</span></div>
-  </main>
-
-  <!-- ============ 视图 3：生日快乐 ============ -->
-  <section id="finale" class="screen">
-    <div class="finale-inner">
-      <span class="kicker">Happy Birthday</span>
-      <h2 class="big">生日快乐</h2>
-      <span class="wish">愿这一天之后的每一天，都比现在更加幸福；<br>无论妹妹将来选择哪条路，哥哥都希望你能不留遗憾。</span>
-      <span class="sign">— 这是妹妹成长的 16 个瞬间</span>
-      <div class="acts">
-        <button class="btn primary" id="replayBtn"><span>再看一次</span></button>
-        <button class="btn ghost" data-music><span>音乐开关</span></button>
+    <!-- 第 1 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-01.jpg" alt="第 1 张照片" data-year="零岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">零岁</span>
+        <span class="ttl">起点</span>
+        <span class="txt">这是妹妹出生后的第一张照片，欢迎你来到这个世界，欢迎你来到我们的家。</span>
       </div>
+    </section>
+
+    <!-- 第 2 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-02.jpg" alt="第 2 张照片" data-year="一岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">一岁</span>
+        <span class="ttl">学步</span>
+        <span class="txt">这一年爸爸去了北京，哥哥刚上初中，妹妹一边感受这个世界，一边健康快乐的长大。</span>
+      </div>
+    </section>
+
+    <!-- 第 3 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-03.jpg" alt="第 3 张照片" data-year="两岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">两岁</span>
+        <span class="ttl">走路</span>
+        <span class="txt">能吃的东西变多了，妹妹的快乐也变多了，这个时期的妹妹看起来就有点拽拽的了。</span>
+      </div>
+    </section>
+
+    <!-- 第 4 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-04.jpg" alt="第 4 张照片" data-year="三岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">三岁</span>
+        <span class="ttl">玩耍</span>
+        <span class="txt">处于最活泼时期的妹妹，每天不知疲倦的唱歌跳舞，不过也因此摔了一跤受了点伤。</span>
+      </div>
+    </section>
+
+    <!-- 第 5 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-05.jpg" alt="第 5 张照片" data-year="四岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">四岁</span>
+        <span class="ttl">幼儿园</span>
+        <span class="txt">不知道此时的妹妹许的什么愿望呢，最后有没有实现呢，对校园生活会感到害怕吗。</span>
+      </div>
+    </section>
+
+    <!-- 第 6 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-06.jpg" alt="第 6 张照片" data-year="五岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">五岁</span>
+        <span class="ttl">惊喜</span>
+        <span class="txt">这是第一张记录妹妹在家过生日的照片，这年广安难得下起了大雪，妹妹进入了学前班。</span>
+      </div>
+    </section>
+
+    <!-- 第 7 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-07.jpg" alt="第 7 张照片" data-year="六岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">六岁</span>
+        <span class="ttl">小学</span>
+        <span class="txt">妹妹即将离开幼儿园啦，毕业照里的妹妹看起来有点忧愁，不知道妹妹此时在想些什么呢。</span>
+      </div>
+    </section>
+
+    <!-- 第 8 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-08.jpg" alt="第 8 张照片" data-year="七岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">七岁</span>
+        <span class="ttl">别离</span>
+        <span class="txt">这一年哥哥去上大学啦，妹妹也交到了一些好朋友，不过从这年起，妹妹开始长肉肉了。</span>
+      </div>
+    </section>
+
+    <!-- 第 9 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-09.jpg" alt="第 9 张照片" data-year="八岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">八岁</span>
+        <span class="ttl">思念</span>
+        <span class="txt">哥哥收到了家人遥远的祝福，不过从去年开始爸爸就不怎么整理相册了，哥哥准备接棒。</span>
+      </div>
+    </section>
+
+    <!-- 第 10 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-10.jpg" alt="第 10 张照片" data-year="九岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">九岁</span>
+        <span class="ttl">吃</span>
+        <span class="txt">这年起妹妹喜欢凹造型自拍，同时也开始接触自助餐，哥哥的相册里则逐渐出现大量美食。</span>
+      </div>
+    </section>
+
+    <!-- 第 11 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-11.jpg" alt="第 11 张照片" data-year="十岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">十岁</span>
+        <span class="ttl">成都</span>
+        <span class="txt">妹妹到新家啦，从今以后主战场从广安转移到成都，妹妹此时对未来是不是也充满期待呢。</span>
+      </div>
+    </section>
+
+    <!-- 第 12 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-12.jpg" alt="第 12 张照片" data-year="十一岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">十一岁</span>
+        <span class="ttl">厨师</span>
+        <span class="txt">妹妹越长越高啦，出门过生日也变成了传统，开始喜欢研究美食，俨然有小大人的影子了。</span>
+      </div>
+    </section>
+
+    <!-- 第 13 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-13.jpg" alt="第 13 张照片" data-year="十二岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">十二岁</span>
+        <span class="ttl">初中</span>
+        <span class="txt">妹妹第一次去欢乐谷玩，也开始自己在家烧烤，不过进入中学后的妹妹似乎多了一些忧伤。</span>
+      </div>
+    </section>
+
+    <!-- 第 14 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-14.jpg" alt="第 14 张照片" data-year="十三岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">十三岁</span>
+        <span class="ttl">家人</span>
+        <span class="txt">这一年我们可以说是把成都逛了个遍，还拍了好多的照片，今年的主题就叫做团圆吧。</span>
+      </div>
+    </section>
+
+    <!-- 第 15 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-15.jpg" alt="第 15 张照片" data-year="十四岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">十四岁</span>
+        <span class="ttl">旅行</span>
+        <span class="txt">这是妹妹的专属年，我们去了迪士尼、洛带古镇、水族馆，妹妹对未来有了新的展望。</span>
+      </div>
+    </section>
+
+    <!-- 第 16 页 -->
+    <section class="slide" aria-hidden="true">
+      <figure class="ph"><img src="assets/photo-16.jpg" alt="第 16 张照片" data-year="十五岁" decoding="async"></figure>
+      <div class="cap">
+        <span class="idx">十五岁</span>
+        <span class="ttl">高中</span>
+        <span class="txt">妹妹终于有了小电瓶，还有更多的爱好，不过学业压力也开始变大，希望一切顺利。</span>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="hint" id="hint"><span>轻点任意处继续</span><span class="arrow">→</span></div>
+</main>
+
+<!-- ============ 视图 3：16 张快闪回顾 ============ -->
+<section id="recap" class="screen" aria-hidden="true">
+  <div class="recap-frame"><img id="recapImg" alt="成长回顾"></div>
+  <div class="recap-meta">
+    <span id="recapYear">零岁</span>
+    <span class="dot"></span>
+    <span id="recapNum">01 / 16</span>
+  </div>
+</section>
+
+<!-- ============ 视图 4：生日快乐 ============ -->
+<section id="finale" class="screen">
+  <div class="finale-inner">
+    <span class="kicker">Happy Birthday</span>
+    <h2 class="big">生日快乐</h2>
+    <span class="wish">愿这一天之后的每一天，都比现在更加幸福；<br>无论妹妹将来选择哪条路，哥哥都希望你能不留遗憾。</span>
+    <span class="sign">— 这是妹妹成长的 16 个瞬间</span>
+    <div class="acts">
+      <button class="btn primary" id="replayBtn"><span>再看一次</span></button>
+      <button class="btn ghost" data-music><span>音乐开关</span></button>
     </div>
-  </section>
+  </div>
+</section>
 
-  <canvas id="fx"></canvas>
-  <audio id="bgm" src="assets/bgm.mp3" loop preload="none"></audio>
+<canvas id="fx"></canvas>
+<audio id="bgm" src="assets/bgm.mp3" loop preload="none"></audio>
 
-  <script>
-    (function () {
-      "use strict";
+<script>
+(function(){
+  "use strict";
 
-      var deck = document.getElementById('deck');
-      var cover = document.getElementById('cover');
-      var finale = document.getElementById('finale');
-      var stage = document.getElementById('stage');
-      var slides = Array.prototype.slice.call(stage.querySelectorAll('.slide'));
-      var count = document.getElementById('count');
-      var barFill = document.getElementById('barFill');
-      var hint = document.getElementById('hint');
-      var bglayer = document.getElementById('bglayer');
-      var bgm = document.getElementById('bgm');
-      var total = slides.length;
+  var deck    = document.getElementById('deck');
+  var cover   = document.getElementById('cover');
+  var finale  = document.getElementById('finale');
+  var stage   = document.getElementById('stage');
+  var slides  = Array.prototype.slice.call(stage.querySelectorAll('.slide'));
+  var count   = document.getElementById('count');
+  var barFill = document.getElementById('barFill');
+  var hint    = document.getElementById('hint');
+  var bglayer = document.getElementById('bglayer');
+  var bgm     = document.getElementById('bgm');
+  var total   = slides.length;
 
-      var idx = 0;              // 当前页（0 起）
-      var started = false;
-      var musicOn = false;
-      var musicBroken = false;
-      var lock = 0;             // 翻页节流
+  /* 回顾用：按 DOM 顺序拿到全部照片（每张已带 data-year） */
+  var allImgs = Array.prototype.slice.call(stage.querySelectorAll('img'));
+  var recap      = document.getElementById('recap');
+  var recapImg   = document.getElementById('recapImg');
+  var recapYear  = document.getElementById('recapYear');
+  var recapNum   = document.getElementById('recapNum');
+  var recapTimer = null;
+  var recapping  = false;
 
-      /* ---------- 音乐 ---------- */
-      function fadeTo (target, ms) {
-        if (musicBroken) return;
-        var from = bgm.volume, t0 = Date.now();
-        var timer = setInterval(function () {
-          var p = Math.min(1, (Date.now() - t0) / ms);
-          bgm.volume = from + (target - from) * p;
-          if (p >= 1) clearInterval(timer);
-        }, 40);
+  var idx = 0;              // 当前页（0 起）
+  var started = false;
+  var musicOn = false;
+  var musicBroken = false;
+  var lock = 0;             // 翻页节流
+
+  /* ---------- 音乐 ---------- */
+  function fadeTo(target, ms){
+    if(musicBroken) return;
+    var from = bgm.volume, t0 = Date.now();
+    var timer = setInterval(function(){
+      var p = Math.min(1, (Date.now() - t0) / ms);
+      bgm.volume = from + (target - from) * p;
+      if(p >= 1) clearInterval(timer);
+    }, 40);
+  }
+  function playMusic(){
+    if(musicBroken) return;
+    bgm.volume = 0;
+    var p = bgm.play();
+    if(p && p.catch){ p.catch(function(){ /* 浏览器拦截或文件缺失，静默处理 */ }); }
+    fadeTo(0.55, 1800);
+    musicOn = true; syncMusicBtn();
+  }
+  function pauseMusic(){
+    bgm.pause(); musicOn = false; syncMusicBtn();
+  }
+  function toggleMusic(){
+    if(musicBroken) return;
+    if(musicOn){ pauseMusic(); } else { playMusic(); }
+  }
+  function syncMusicBtn(){
+    document.querySelectorAll('.mbtn, [data-music]').forEach(function(el){
+      el.classList.toggle('off', musicBroken || !musicOn);
+    });
+  }
+  bgm.addEventListener('error', function(){
+    musicBroken = true; musicOn = false; syncMusicBtn();
+  });
+  document.querySelectorAll('.mbtn, [data-music]').forEach(function(el){
+    el.addEventListener('click', function(e){ e.stopPropagation(); toggleMusic(); });
+  });
+
+  /* ---------- 渲染 ---------- */
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+
+  function render(){
+    slides.forEach(function(s, k){
+      var active = (k === idx);
+      s.classList.toggle('is-active', active);
+      s.setAttribute('aria-hidden', active ? 'false' : 'true');
+    });
+    count.textContent = pad(idx + 1) + ' / ' + pad(total);
+    barFill.style.transform = 'scaleX(' + ((idx + 1) / total) + ')';
+    // 底晕取当前页 <img> 已有的 src
+    var cur = slides[idx].querySelector('img');
+    if(cur && cur.getAttribute('src')){
+      bglayer.style.backgroundImage = 'url("' + cur.getAttribute('src') + '")';
+    }
+    preload(idx + 1);
+    preload(idx + 2);
+  }
+
+  /* 预加载后两张（读的是页面里 <img> 已有的 src，不新增路径） */
+  var loaded = {};
+  function preload(k){
+    if(k >= total) return;
+    var img = slides[k].querySelector('img');
+    if(!img) return;
+    var src = img.getAttribute('src');
+    if(!src || loaded[src]) return;
+    loaded[src] = true;
+    var cache = new Image();
+    cache.src = src;
+  }
+
+  /* ---------- 视图切换 ---------- */
+  function show(el, on){ el.classList.toggle('is-on', on); }
+
+  function startShow(){
+    if(started) return;
+    started = true;
+    idx = 0;
+    playMusic();
+    show(cover, false);
+    show(deck, true);
+    render();
+    setTimeout(function(){ hint.classList.add('is-gone'); }, 4200);
+  }
+
+  function next(){
+    if(lock > Date.now()) return;
+    if(!deck.classList.contains('is-on')) return;   // 结尾 / 回顾阶段不响应翻页
+    lock = Date.now() + 260;
+    if(idx < total - 1){ idx++; render(); }
+    else { startRecap(); }
+  }
+
+  function prev(){
+    if(lock > Date.now()) return;
+    if(!deck.classList.contains('is-on')) return;
+    lock = Date.now() + 200;
+    if(idx > 0){ idx--; render(); }
+  }
+
+  /* ---------- 结尾：先快闪回顾 16 张，再弹生日快乐 ---------- */
+  function startRecap(){
+    if(recapping) return;
+    recapping = true;
+    show(deck, false);
+    show(recap, true);
+    recapImg.style.opacity = 1;
+
+    var n = allImgs.length, i = 0;
+
+    function step(){
+      if(i >= n){ recapTimer = setTimeout(finishRecap, 420); return; }   // 最后一张多停半拍
+      var im  = allImgs[i];
+      var src = im.getAttribute('src');
+
+      if(src && recapImg.getAttribute('src') !== src) recapImg.src = src;
+      recapYear.textContent = im.getAttribute('data-year') || '';
+      recapNum.textContent  = pad(i + 1) + ' / ' + pad(n);
+
+      /* 每张入场：从略大回到原尺寸，越往后越快 */
+      var gap = Math.max(75, 240 - i * 11);
+      if(recapImg.animate){
+        recapImg.animate(
+          [{transform: 'scale(1.045)'}, {transform: 'scale(1)'}],
+          {duration: Math.max(140, gap * 1.3), easing: 'cubic-bezier(.2,.7,.3,1)'}
+        );
       }
-      function playMusic () {
-        if (musicBroken) return;
-        bgm.volume = 0;
-        var p = bgm.play();
-        if (p && p.catch) { p.catch(function () { /* 浏览器拦截或文件缺失，静默处理 */ }); }
-        fadeTo(0.55, 1800);
-        musicOn = true; syncMusicBtn();
-      }
-      function pauseMusic () {
-        bgm.pause(); musicOn = false; syncMusicBtn();
-      }
-      function toggleMusic () {
-        if (musicBroken) return;
-        if (musicOn) { pauseMusic(); } else { playMusic(); }
-      }
-      function syncMusicBtn () {
-        document.querySelectorAll('.mbtn, [data-music]').forEach(function (el) {
-          el.classList.toggle('off', musicBroken || !musicOn);
-        });
-      }
-      bgm.addEventListener('error', function () {
-        musicBroken = true; musicOn = false; syncMusicBtn();
+
+      i++;
+      recapTimer = setTimeout(step, gap);
+    }
+    step();
+  }
+
+  function finishRecap(){
+    if(!recapping) return;
+    recapping = false;
+    clearTimeout(recapTimer);
+    show(recap, false);
+    show(finale, true);
+    confetti();
+  }
+
+  function skipRecap(){ if(recapping) finishRecap(); }
+
+  recap.addEventListener('click', skipRecap);
+
+  function replay(){
+    clearTimeout(recapTimer);
+    recapping = false;
+    stopConfetti();
+    idx = 0;
+    if(!musicBroken){
+      bgm.currentTime = 0;
+      playMusic();
+    }
+    recapImg.style.opacity = 1;
+    show(finale, false);
+    show(recap, false);
+    show(deck, true);
+    hint.classList.remove('is-gone');
+    render();
+    setTimeout(function(){ hint.classList.add('is-gone'); }, 4200);
+    lock = Date.now() + 400;
+  }
+
+  /* ---------- 交互：点击 / 键盘 / 滑动 / 滚轮 ---------- */
+  document.getElementById('startBtn').addEventListener('click', function(e){
+    e.stopPropagation(); startShow();
+  });
+  document.getElementById('replayBtn').addEventListener('click', function(e){
+    e.stopPropagation(); replay();
+  });
+
+  deck.addEventListener('click', function(e){
+    if(e.target.closest('button')) return;
+    next();
+  });
+
+  document.addEventListener('keydown', function(e){
+    var k = e.key;
+    if(!started){
+      if(k === ' ' || k === 'Enter'){ e.preventDefault(); startShow(); }
+      return;
+    }
+    if(recapping){
+      if(k === ' ' || k === 'Enter' || k === 'ArrowRight' || k === 'Escape'){ e.preventDefault(); skipRecap(); }
+      return;
+    }
+    if(k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown' || k === 'Enter'){
+      e.preventDefault(); next();
+    } else if(k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp'){
+      e.preventDefault(); prev();
+    } else if(k === 'Home'){
+      e.preventDefault(); replay();
+    }
+  });
+
+  /* 触屏滑动 */
+  var tx = 0, ty = 0, tracking = false;
+  deck.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1) return;
+    tx = e.touches[0].clientX; ty = e.touches[0].clientY; tracking = true;
+  }, {passive:true});
+  deck.addEventListener('touchend', function(e){
+    if(!tracking) return;
+    tracking = false;
+    var t = e.changedTouches[0];
+    var dx = t.clientX - tx, dy = t.clientY - ty;
+    if(Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy)){
+      if(dx < 0) next(); else prev();
+    }
+  }, {passive:true});
+
+  /* 滚轮翻页（桌面） */
+  var wheelLock = 0;
+  deck.addEventListener('wheel', function(e){
+    if(Math.abs(e.deltaY) < 12) return;
+    if(Date.now() < wheelLock) return;
+    wheelLock = Date.now() + 780;
+    if(e.deltaY > 0) next(); else prev();
+  }, {passive:true});
+
+  /* ---------- 彩带 ---------- */
+  var cvs = document.getElementById('fx');
+  var ctx = cvs.getContext('2d');
+  var parts = [], raf = null, dpr = 1;
+  var COLORS = ['#e8b4ae', '#d9a86e', '#f4e3c9', '#b7c9b6', '#d8b3c9', '#f8f1e6'];
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function resizeCanvas(){
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cvs.width = Math.floor(innerWidth * dpr);
+    cvs.height = Math.floor(innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  function spawn(n){
+    var cx = innerWidth / 2, cy = innerHeight * 0.44;
+    for(var i = 0; i < n; i++){
+      var a = (-Math.PI / 2) + (Math.random() - 0.5) * 2.5;
+      var sp = 6 + Math.random() * 11;
+      parts.push({
+        x: cx + (Math.random() - 0.5) * 60,
+        y: cy + (Math.random() - 0.5) * 30,
+        vx: Math.cos(a) * sp * (0.6 + Math.random() * 0.8),
+        vy: Math.sin(a) * sp,
+        w: 5 + Math.random() * 7,
+        h: 8 + Math.random() * 8,
+        rot: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.28,
+        c: COLORS[(Math.random() * COLORS.length) | 0],
+        life: 1
       });
-      document.querySelectorAll('.mbtn, [data-music]').forEach(function (el) {
-        el.addEventListener('click', function (e) { e.stopPropagation(); toggleMusic(); });
-      });
+    }
+  }
 
-      /* ---------- 渲染 ---------- */
-      function pad (n) { return n < 10 ? '0' + n : '' + n; }
+  function tick(){
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for(var i = parts.length - 1; i >= 0; i--){
+      var p = parts[i];
+      p.vy += 0.16;
+      p.vx *= 0.995;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+      p.life -= 0.0032;
+      if(p.y > innerHeight + 60 || p.life <= 0){ parts.splice(i, 1); continue; }
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.restore();
+    }
+    if(parts.length){
+      raf = requestAnimationFrame(tick);
+    } else {
+      raf = null;
+      ctx.clearRect(0, 0, innerWidth, innerHeight);
+    }
+  }
 
-      function render () {
-        slides.forEach(function (s, k) {
-          var active = (k === idx);
-          s.classList.toggle('is-active', active);
-          s.setAttribute('aria-hidden', active ? 'false' : 'true');
-        });
-        count.textContent = pad(idx + 1) + ' / ' + pad(total);
-        barFill.style.transform = 'scaleX(' + ((idx + 1) / total) + ')';
-        // 底晕取当前页 <img> 已有的 src
-        var cur = slides[idx].querySelector('img');
-        if (cur && cur.getAttribute('src')) {
-          bglayer.style.backgroundImage = 'url("' + cur.getAttribute('src') + '")';
-        }
-        preload(idx + 1);
-        preload(idx + 2);
-      }
+  function confetti(){
+    if(reduce) return;
+    spawn(110);
+    setTimeout(function(){ if(parts.length) spawn(70); }, 620);
+    if(!raf) raf = requestAnimationFrame(tick);
+  }
 
-      /* 预加载后两张（读的是页面里 <img> 已有的 src，不新增路径） */
-      var loaded = {};
-      function preload (k) {
-        if (k >= total) return;
-        var img = slides[k].querySelector('img');
-        if (!img) return;
-        var src = img.getAttribute('src');
-        if (!src || loaded[src]) return;
-        loaded[src] = true;
-        var cache = new Image();
-        cache.src = src;
-      }
+  function stopConfetti(){
+    parts.length = 0;
+    if(raf){ cancelAnimationFrame(raf); raf = null; }
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+  }
 
-      /* ---------- 视图切换 ---------- */
-      function show (el, on) {
-        el.classList.toggle('is-on', on);
-      }
-
-      function startShow () {
-        if (started) return;
-        started = true;
-        idx = 0;
-        playMusic();
-        show(cover, false);
-        show(deck, true);
-        render();
-        setTimeout(function () { hint.classList.add('is-gone'); }, 4200);
-      }
-
-      function next () {
-        if (lock > Date.now()) return;
-        lock = Date.now() + 260;
-        if (idx < total - 1) { idx++; render(); }
-        else { goFinale(); }
-      }
-
-      function prev () {
-        if (lock > Date.now()) return;
-        lock = Date.now() + 200;
-        if (idx > 0) { idx--; render(); }
-      }
-
-      function goFinale () {
-        show(deck, false);
-        show(finale, true);
-        confetti();
-      }
-
-      function replay () {
-        stopConfetti();
-        idx = 0;
-        if (!musicBroken) {
-          bgm.currentTime = 0;
-          playMusic();
-        }
-        show(finale, false);
-        show(deck, true);
-        hint.classList.remove('is-gone');
-        render();
-        setTimeout(function () { hint.classList.add('is-gone'); }, 4200);
-        lock = Date.now() + 400;
-      }
-
-      /* ---------- 交互：点击 / 键盘 / 滑动 / 滚轮 ---------- */
-      document.getElementById('startBtn').addEventListener('click', function (e) {
-        e.stopPropagation(); startShow();
-      });
-      document.getElementById('replayBtn').addEventListener('click', function (e) {
-        e.stopPropagation(); replay();
-      });
-
-      deck.addEventListener('click', function (e) {
-        if (e.target.closest('button')) return;
-        next();
-      });
-
-      document.addEventListener('keydown', function (e) {
-        var k = e.key;
-        if (!started) {
-          if (k === ' ' || k === 'Enter') { e.preventDefault(); startShow(); }
-          return;
-        }
-        if (k === 'ArrowRight' || k === 'ArrowDown' || k === ' ' || k === 'PageDown' || k === 'Enter') {
-          e.preventDefault(); next();
-        } else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp') {
-          e.preventDefault(); prev();
-        } else if (k === 'Home') {
-          e.preventDefault(); replay();
-        }
-      });
-
-      /* 触屏滑动 */
-      var tx = 0, ty = 0, tracking = false;
-      deck.addEventListener('touchstart', function (e) {
-        if (e.touches.length !== 1) return;
-        tx = e.touches[0].clientX; ty = e.touches[0].clientY; tracking = true;
-      }, { passive: true });
-      deck.addEventListener('touchend', function (e) {
-        if (!tracking) return;
-        tracking = false;
-        var t = e.changedTouches[0];
-        var dx = t.clientX - tx, dy = t.clientY - ty;
-        if (Math.abs(dx) > 46 && Math.abs(dx) > Math.abs(dy)) {
-          if (dx < 0) next(); else prev();
-        }
-      }, { passive: true });
-
-      /* 滚轮翻页（桌面） */
-      var wheelLock = 0;
-      deck.addEventListener('wheel', function (e) {
-        if (Math.abs(e.deltaY) < 12) return;
-        if (Date.now() < wheelLock) return;
-        wheelLock = Date.now() + 780;
-        if (e.deltaY > 0) next(); else prev();
-      }, { passive: true });
-
-      /* ---------- 彩带 ---------- */
-      var cvs = document.getElementById('fx');
-      var ctx = cvs.getContext('2d');
-      var parts = [], raf = null, dpr = 1;
-      var COLORS = ['#e8b4ae', '#d9a86e', '#f4e3c9', '#b7c9b6', '#d8b3c9', '#f8f1e6'];
-      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      function resizeCanvas () {
-        dpr = Math.min(2, window.devicePixelRatio || 1);
-        cvs.width = Math.floor(innerWidth * dpr);
-        cvs.height = Math.floor(innerHeight * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      window.addEventListener('resize', resizeCanvas);
-      resizeCanvas();
-
-      function spawn (n) {
-        var cx = innerWidth / 2, cy = innerHeight * 0.44;
-        for (var i = 0; i < n; i++) {
-          var a = (-Math.PI / 2) + (Math.random() - 0.5) * 2.5;
-          var sp = 6 + Math.random() * 11;
-          parts.push({
-            x: cx + (Math.random() - 0.5) * 60,
-            y: cy + (Math.random() - 0.5) * 30,
-            vx: Math.cos(a) * sp * (0.6 + Math.random() * 0.8),
-            vy: Math.sin(a) * sp,
-            w: 5 + Math.random() * 7,
-            h: 8 + Math.random() * 8,
-            rot: Math.random() * Math.PI,
-            vr: (Math.random() - 0.5) * 0.28,
-            c: COLORS[(Math.random() * COLORS.length) | 0],
-            life: 1
-          });
-        }
-      }
-
-      function tick () {
-        ctx.clearRect(0, 0, innerWidth, innerHeight);
-        for (var i = parts.length - 1; i >= 0; i--) {
-          var p = parts[i];
-          p.vy += 0.16;
-          p.vx *= 0.995;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vr;
-          p.life -= 0.0032;
-          if (p.y > innerHeight + 60 || p.life <= 0) { parts.splice(i, 1); continue; }
-          ctx.save();
-          ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
-          ctx.translate(p.x, p.y);
-          ctx.rotate(p.rot);
-          ctx.fillStyle = p.c;
-          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-          ctx.restore();
-        }
-        if (parts.length) {
-          raf = requestAnimationFrame(tick);
-        } else {
-          raf = null;
-          ctx.clearRect(0, 0, innerWidth, innerHeight);
-        }
-      }
-
-      function confetti () {
-        if (reduce) return;
-        spawn(110);
-        setTimeout(function () { if (parts.length) spawn(70); }, 620);
-        if (!raf) raf = requestAnimationFrame(tick);
-      }
-
-      function stopConfetti () {
-        parts.length = 0;
-        if (raf) { cancelAnimationFrame(raf); raf = null; }
-        ctx.clearRect(0, 0, innerWidth, innerHeight);
-      }
-
-      /* ---------- 初始化 ---------- */
-      render();
-      syncMusicBtn();
-    })();
-  </script>
+  /* ---------- 初始化 ---------- */
+  render();
+  syncMusicBtn();
+})();
+</script>
 </body>
-
 </html>
